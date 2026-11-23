@@ -485,7 +485,7 @@ The contract suite (65 tests, torch/transformers stubbed) locks in the security 
 
 Stated honestly, because they shaped the design:
 - **Sequential swap latency** — a 7 B model load costs ~16 s on the RTX 5050, with smaller models loading proportionally faster; agent runs take minutes, not seconds. 
-- **Streaming tradeoffs** — SSE is implemented for copilot modes only. The original v1.3 limitations were fixed in Wave C (v1.4): per-token threadpool hops replaced by a single pump thread feeding an `asyncio.Queue`; client disconnect now sets an abort event honored by a `StoppingCriteria` at the next forward pass; prompts and document context are sanitized for chat-template control tokens. Remaining, documented: abort granularity is one forward pass (a long pass delays the stop by up to ~seconds, not the full budget), and the audit entry for an aborted stream records `(aborted: …)` with whatever tokens were produced.
+- **Streaming tradeoffs** — SSE is implemented for copilot modes only. The original v1.3 limitations were fixed in Wave C (shipped in v1.3.3): per-token threadpool hops replaced by a single pump thread feeding an `asyncio.Queue`; client disconnect now sets an abort event honored by a `StoppingCriteria` at the next forward pass; prompts and document context are sanitized for chat-template control tokens. Remaining, documented: abort granularity is one forward pass (a long pass delays the stop by up to ~seconds, not the full budget), and the audit entry for an aborted stream records `(aborted: …)` with whatever tokens were produced.
 - **No server-side conversation memory** — each request is independent; threads live in the client's `localStorage`.
 - **Single user / single worker** — one GPU owner, one uvicorn worker; requests serialize on a generation lock.
 - **Shared-key auth, not per-user** — `SHELL_MIND_API_KEY` gates *access*; the audit log attributes clients by IP, not by identity.
@@ -514,10 +514,11 @@ Stated honestly, because they shaped the design:
 | Himanshu Verma       | Frontend & CLI                | 23       |
 *Note: Commits on the main branch are authored by the Systems Lead and Backend Lead. Frontend/CLI QA, testing, and research contributions by team members were conducted off-repo.*
 
-**Institution:** Shri Shankaracharya Technical Campus, Bhilai
-**Department:** Computer Science & Engineering (AI & ML)
-**Guide:** Dr. Jaspal Bagga, HOD (AIML)
-**Session:** September – October 2026 (3rd Semester Mini-Project)
+**Institution:** Shri Shankaracharya Technical Campus, Bhilai  
+**University:** Shri Shankaracharya Professional University (SSPU)  
+**Department:** Computer Science & Engineering (AI & ML)  
+**Guide:** R. Latha, Project Guide  
+**Session:** September – November 2026 (3rd Semester Mini-Project)
 
 ---
 

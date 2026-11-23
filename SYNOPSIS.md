@@ -1,84 +1,66 @@
-# SHELL-MIND v1.0 — Revised Mini-Project Synopsis Text
-**Use this text on the official synopsis form. It replaces the concurrent/Streamlit wording.**
-
----
+# SHELL-MIND — Mini Project Synopsis (v1.3.3)
 
 **Department of Computer Science & Engineering**  
 **Mini Project Synopsis**  
-**Semester:** 3rd (Session: September – October 2026)
+**Shri Shankaracharya Technical Campus, Bhilai**  
+**Semester:** 3rd (Session: September – November 2026)
 
-**Students (Roll No.):**  
+**Name of the Students (University Roll Number):**  
 Md Imtiyaz (61) · Mo Moinuddin Ali (63) · Mohammad Ayaan (64) · Himanshu Verma (23)
 
 **Project Title:**  
-SHELL-MIND v1.0: Zero-Sum VRAM Orchestrated Multi-Agent Local AI System Architecture
+SHELL-MIND: Zero-Sum VRAM Orchestrated Multi-Agent Local AI System Architecture
+
+**Name of the Guide:** R. Latha  
+**Project Guide, Dept. of CSE (AI & ML)**
 
 ---
 
 ## Synopsis of Project
 
-SHELL-MIND v1.0 is an intelligent, privacy-first local AI platform designed to execute complex software-engineering and multi-agent workflows under tight hardware constraints. The system addresses the challenge of running multiple large language models in an **8 GB VRAM** environment without out-of-memory failures.
-
-It features a **FastAPI** REST server backend integrated with **SQLite** for append-only interaction audit logging and lightweight RAG-Lite document context ingestion (PDF/TXT/CSV).
-
-The core pipeline uses **4-bit NF4 quantized** Qwen-series models managed by aggressive dynamic memory management (evict, purge, and agent-level VRAM unloading). A pipeline of Router, Coder, Thinker, Critic, and Vision specialists executes **sequentially under zero-sum VRAM orchestration**: only the models required for the current stage occupy GPU memory; heavy workers park the router; the critic is sized to coexist with the router. Models do **not** all reside in VRAM at the same time.
-
-The frontend is a dependency-free custom web stack (HTML5, CSS3, ES6) with glassmorphism aesthetics, client-side thread history via localStorage, optional think-block parsing, and neural-network-style loading feedback. A separate terminal CLI and optional Tailscale binding support use from other personal devices without exposing the service to the public internet.
+SHELL-MIND (release v1.3.3) is a privacy-first, fully offline local AI workstation that executes multi-agent software-engineering workflows on a single consumer GPU with 8 GB VRAM. The backend is a FastAPI (ASGI) HTTP/SSE server with append-only SQLite interaction auditing and lightweight RAG-Lite ingestion of PDF/TXT/CSV context. The core pipeline runs 4-bit NF4 quantized Qwen-series models sequentially under zero-sum VRAM orchestration: only the model required for the active stage occupies GPU memory; heavy specialists park the resident Router; the Critic coexists with the Router and independently verifies every draft. Models are loaded on demand and are never all resident in VRAM simultaneously. CPU/GPU copilot modes stream tokens live over Server-Sent Events (`POST /chat/stream`) via a single pump thread and a single-releaser generation lock, with abort-on-disconnect, prompt sanitization, and audit logging of every stream outcome. The API is hardened with optional key authentication, sliding-window rate limits, path-aware body caps, opaque UUID upload tokens and strict path confinement, verified by 65 GPU-less contract tests in GitHub Actions CI plus on-hardware smoke tests. The frontend is a dependency-free HTML5/CSS3/ES6 stack with localStorage thread history, paired with a thin terminal CLI and optional Tailscale binding for private remote access without public-internet exposure.
 
 ---
 
-## Hardware & Software Requirements
+## Hardware / Software Requirement
 
 ### Minimum hardware
 
-- **CPU:** Multi-core x86_64 (Intel Core i7 or AMD Ryzen 7 class) for concurrent local server threads.
-- **System memory:** 16 GB DDR4/DDR5 RAM for OS processes and data pipelines.
-- **GPU:** Dedicated NVIDIA GPU with a strict **8 GB VRAM** minimum (e.g. RTX 3060, 4060, or 5050). This is the hard threshold for running 7B and 8B parameter models under 4-bit NF4 quantization with zero-sum orchestration.
-- **Storage:** About **60 GB** free SSD for the enabled models Hugging Face cache (about **120 GB** if the optional disabled 30B coder weights are also fetched). NVMe preferred to reduce load latency when swapping weights into GPU memory.
+- **CPU:** Multi-core x86_64 (Intel Core i7 / AMD Ryzen 7 class).
+- **Memory:** 16 GB DDR4/DDR5 RAM.
+- **GPU:** Dedicated NVIDIA GPU, strict 8 GB VRAM minimum (RTX 3060/4060/5050) — hard threshold for 7B/8B models under 4-bit NF4 with zero-sum orchestration.
+- **Storage:** ~60 GB SSD for enabled models' Hugging Face cache (~120 GB with optional 30B coder weights); NVMe preferred.
+- **OS:** Linux (Ubuntu/Fedora) or Windows 11 with WSL2.
 
 ### Software stack
 
-- **OS:** Linux (Ubuntu/Fedora) or Windows 11 with WSL2 for native PyTorch compatibility.
-- **Backend:** Python 3.10+, FastAPI, Uvicorn.
+- **Backend:** Python 3.10+, FastAPI, Uvicorn (ASGI; HTTP/SSE), pypdf, Pillow.
 - **AI engine:** PyTorch (CUDA 12+), Hugging Face Transformers, bitsandbytes (dynamic NF4 quantization).
 - **Database:** SQLite3 for append-only interaction auditing.
-- **Presentation:** Dependency-free custom web stack (HTML5, CSS3, ES6 JavaScript) — not Streamlit.
+- **Presentation:** Dependency-free custom web stack (HTML5, CSS3, ES6) + terminal CLI — not Streamlit.
 
 ---
 
 ## Application of Project
 
-- **Local code copilot and reasoning assistant** — free, privacy-focused, offline assistant for developers.
-- **VRAM-constrained agentic workflows** — demonstrates multi-agent pipelines (routing, coding, reasoning, vision, criticism) on consumer GPUs without cloud GPUs.
-- **Document processing and context retrieval** — injects limited PDF/TXT/CSV context without overflowing the KV cache (RAG-Lite).
+- **Local code copilot:** free, privacy-focused, offline assistant for developers.
+- **VRAM-constrained agentic workflows:** routing, coding, reasoning, vision and criticism on consumer GPUs — no cloud GPUs.
+- **Document processing:** bounded PDF/TXT/CSV context injection without overflowing the KV cache (RAG-Lite).
+- **Real-time streaming (shipped, v1.3.1–v1.3.3):** SSE on `POST /chat/stream` for CPU Lite and GPU Copilot, with abort-on-disconnect and full audit coverage; the agent pipeline stays on non-streaming `/chat`.
 
 ---
 
-## Shipped in v1.3.1+ (through v1.3.3)
+## Future Work (Scope of Work)
 
-- Real-time streaming via Server-Sent Events (SSE) on `POST /chat/stream` for CPU Lite and GPU Copilot modes (agent pipeline stays on non-streaming `/chat`).
-- v1.4 streaming hardening: single-pump thread feeding the event loop (streams add no per-token latency to other requests), generation aborts at the next forward pass on client disconnect, and prompts/document context are sanitized against chat-template control tokens; every stream outcome (completed, aborted, failed) is written to the audit log.
-
-## Future work
-
-- GGML/GGUF backends (e.g. llama.cpp) to offload model layers to system RAM and unlock larger coders.
-- Expansion of RAG (e.g. Chroma/FAISS) for larger document collections.
-- Optional function-calling / web-search agents for dynamic information retrieval.
-- Optional calibrated non-generative router backends for structured planning.
+- GGML/GGUF backends: llama.cpp-style CPU offload of model layers to system RAM to unlock larger coders (30B MoE).
+- RAG expansion: vector stores such as Chroma or FAISS for larger document collections.
+- Function-calling agents: optional function-calling / web-search agents for dynamic information retrieval.
+- Non-generative router: optional calibrated non-generative router backends for structured planning.
 
 ---
 
-**Guide:** Dr. Jaspal Bagga, HOD (AIML)  
-**Institution:** Shri Shankaracharya Technical Campus, Bhilai
+**Repository:** [github.com/momoinuddin-ali/shell-mind](https://github.com/momoinuddin-ali/shell-mind)  
+**Release:** v1.3.3 (`main` @ `d35d0de`) · 65/65 contract tests · CI green · smoke PASS on RTX 5050
 
----
-
-### Changelog vs previous synopsis (for your records)
-
-| Old claim | Corrected claim |
-|-----------|-----------------|
-| Models safely execute concurrently | Execute **sequentially under zero-sum VRAM orchestration** |
-| Streamlit-style UI | Custom HTML/CSS/JS (not Streamlit) |
-| SQLite conversation history | Append-only **interaction audit log** |
-| 100 GB SSD | ~60 GB enabled / ~120 GB with optional 30B cache |
-| coupmn / G&MIL typos | purge / GGML |
+**Institution:** Shri Shankaracharya Technical Campus, Bhilai  
+**University:** Shri Shankaracharya Professional University (SSPU)

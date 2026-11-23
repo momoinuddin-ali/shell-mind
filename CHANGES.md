@@ -186,7 +186,27 @@ CI filter") was a **false positive, withdrawn** after byte-checking the
 raw workflow file — the filter was correct all along; the workflow was
 rightly left untouched.
 
-### Wave D — pre-viva residuals + consistency / **v1.4.1**
+### Wave C — streaming hardening (S1–S4) (shipped in v1.3.3)
+
+Fixes the three streaming limitations the README had documented for v2.0,
+plus one audit gap found during the review.
+
+| Item | Before → After |
+|------|----------------|
+| **S1** per-token latency | `anyio.to_thread.run_sync` per token (~50–100 ms event-loop hit during streams) → generator thread + pump thread; the event loop only awaits an `asyncio.Queue` fed via `call_soon_threadsafe`. No threadpool hops per token |
+| **S2** disconnect behavior | generation ran to the full 1500-token budget after disconnect → `abort_event` + torch `StoppingCriteria` ends generation at the next forward pass; `GEN_LOCK` released promptly (with a `_GEN_JOIN_TIMEOUT_S=30` failsafe if `generate()` wedges) |
+| **S3** prompt sanitization | raw prompt + RAG context concatenated unsanitized → `_sanitize_prompt()` neutralizes ChatML control tokens (`<\|im_end\|>`, `<\|endoftext\|>`, `<think>`, …) in `/chat`, `/chat/stream`, and the agent pipeline |
+| **S4** audit coverage (found in review) | streams audited only on the happy path — failed/aborted streams left no audit row → every terminal path (`completed` / `aborted` / `error`) writes the interaction |
+| Contract suite | **61** checks (was 43): +18 Wave C checks — sanitizer unit + end-to-end (prompt, doc context, stream), stop-criterion behavior, stream audit happy/error paths, `GEN_LOCK` release after failure, pump/done/error SSE frames |
+
+SSE protocol addition: a terminal `data: {"error": …}` frame on generation
+failure, so clients show an error instead of a silently truncated stream
+(the web UI falls back to `/chat` on empty streams already). The `'done'`
+frame keeps its `{"done": true, "answer": …}` shape.
+
+**Live:** `python tests/test_server_contract.py` → **61 passed, 0 failed** (stable across repeated runs).
+
+### Wave D — pre-viva residuals + consistency (shipped in v1.3.3)
 
 The viva-prep review re-listed the open Low/Info items; each was verified
 in code and the real ones closed:
@@ -209,25 +229,6 @@ vision-capability gate under remap, default-flag sanity, raw-ASGI 411).
 **Live:** `python tests/test_server_contract.py` → **65 passed, 0 failed**
 (stable across repeated runs).
 
-### Wave C — streaming hardening (S1–S4) / **v1.4**
-
-Fixes the three streaming limitations the README had documented for v2.0,
-plus one audit gap found during the review.
-
-| Item | Before → After |
-|------|----------------|
-| **S1** per-token latency | `anyio.to_thread.run_sync` per token (~50–100 ms event-loop hit during streams) → generator thread + pump thread; the event loop only awaits an `asyncio.Queue` fed via `call_soon_threadsafe`. No threadpool hops per token |
-| **S2** disconnect behavior | generation ran to the full 1500-token budget after disconnect → `abort_event` + torch `StoppingCriteria` ends generation at the next forward pass; `GEN_LOCK` released promptly (with a `_GEN_JOIN_TIMEOUT_S=30` failsafe if `generate()` wedges) |
-| **S3** prompt sanitization | raw prompt + RAG context concatenated unsanitized → `_sanitize_prompt()` neutralizes ChatML control tokens (`<\|im_end\|>`, `<\|endoftext\|>`, `<think>`, …) in `/chat`, `/chat/stream`, and the agent pipeline |
-| **S4** audit coverage (found in review) | streams audited only on the happy path — failed/aborted streams left no audit row → every terminal path (`completed` / `aborted` / `error`) writes the interaction |
-| Contract suite | **61** checks (was 43): +18 Wave C checks — sanitizer unit + end-to-end (prompt, doc context, stream), stop-criterion behavior, stream audit happy/error paths, `GEN_LOCK` release after failure, pump/done/error SSE frames |
-
-SSE protocol addition: a terminal `data: {"error": …}` frame on generation
-failure, so clients show an error instead of a silently truncated stream
-(the web UI falls back to `/chat` on empty streams already). The `'done'`
-frame keeps its `{"done": true, "answer": …}` shape.
-
-**Live:** `python tests/test_server_contract.py` → **61 passed, 0 failed** (stable across repeated runs).
 
 ---
 
