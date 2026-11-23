@@ -12,8 +12,8 @@ or under `docs/audits/`.
 
 | Name | GitHub | Primary ownership |
 |------|--------|-------------------|
-| **Mo Moinuddin Ali** | [momoinuddin-ali](https://github.com/momoinuddin-ali) | Engine & product: multi-agent / zero-sum VRAM core, `ai_core` product layer, model zoo, orchestrator, agents, router, smoke tests, v1.0–v1.2 architecture, Wave 0–3 audit remediation, vision `see()` fix, Waves A/B (R1–R4 + contract expansion), streaming **GEN_LOCK single-releaser** fix |
-| **Md Imtiyaz** | [imtiyaz-dev432](https://github.com/imtiyaz-dev432) | Frontend foundation & updates; **v1.2.1** N1–N9 + initial CI; **SSE streaming** (`/chat/stream`, `TextIteratorStreamer`, UI stream client) on `v1.1-professional` |
+| **Mo Moinuddin Ali** | [momoinuddin-ali](https://github.com/momoinuddin-ali) | Engine & product: multi-agent / zero-sum VRAM core, `ai_core` product layer, model zoo, orchestrator, agents, router, smoke tests, v1.0–v1.3 architecture, Wave 0–3 + A/B audit remediation, vision `see()` fix, GEN_LOCK single-releaser, RA-01…14 / F-A, **v1.3.3** merge + smoke module path |
+| **Md Imtiyaz** | [imtiyaz-dev432](https://github.com/imtiyaz-dev432) | Frontend foundation & updates; **v1.2.1** N1–N9 + initial CI; **SSE streaming** (`/chat/stream`); **v1.3.3** `fix` commit — streaming/audit hardening (`094848e`) |
 
 ---
 
@@ -32,6 +32,9 @@ or under `docs/audits/`.
 | 2026-10-27 | **v1.2.3** (`04b7ce6`) | Mo | Wave B: 37 contract checks; `requirements-ci.txt` |
 | 2026-10-27 | streaming (branch `v1.1-professional`) | **Imtiyaz** | SSE `/chat/stream` for cpu/gpu; UI stream + `/chat` fallback |
 | 2026-10-27 | stream lock protocol | Mo (fix on top of Imtiyaz stream) | Single-releaser `GEN_LOCK` — closes dual-release race under early disconnect |
+| 2026-10-29 | **v1.3.1** (`2cbda26`) | Mo | Merge `v1.1-professional` into `main`; README sync; stream + lock on mainline |
+| 2026-11-17 | **v1.3.2** (`ac70db9`) | Mo | RA-01…14 + F-A: thread bind, non-blocking SSE path, CI `branches: [main]`, key origin, docs |
+| 2026-11-19 | **v1.3.3** (`094848e` → `d35d0de`) | Imtiyaz then Mo | Wave C/D streaming+audit hardening on `fix`; merge to `main`; 65/65 contracts; smoke import path |
 
 ---
 
@@ -258,6 +261,55 @@ After the lock fix:
 
 ---
 
+
+---
+
+## v1.3.x line — streaming on `main` through **v1.3.3**
+
+### v1.3.1 (`2cbda26`, 2026-10-29) — Mo
+
+Merge of `v1.1-professional` into `main` with final README sync. Brings SSE copilots and the single-releaser `GEN_LOCK` protocol onto the default branch.
+
+### v1.3.2 (`ac70db9`, 2026-11-17) — Mo
+
+*Subject:* `fix:RA-01..14 and F-A — thread bind, non-blocking SSE, CI trigger, key origin, docs`
+
+Closes the high/medium residual set from the late audits (UI thread bind on boot, non-blocking stream token path, CI workflow `branches: [main]`, `?server=` key-origin policy, related docs). Tag **v1.3.2** points here.
+
+### v1.3.3 (`d35d0de`, 2026-11-19) — Imtiyaz then Mo
+
+**Tag:** `v1.3.3` → `d35d0de` on `main` (fast-forward of branch `fix`).
+
+| Commit | Author | Subject |
+|--------|--------|---------|
+| `094848e` | **Md Imtiyaz** | `fix: harden streaming and close audit findings` |
+| `d35d0de` | **Mo Moinuddin Ali** | `chore: align smoke_test import path for module run` |
+
+**What landed (product):**
+
+- Wave **C** streaming contract: prompt/doc sanitization, abort-on-disconnect stop criteria, pump/done/error SSE frames, audit row on completed / aborted / failed streams, `GEN_LOCK` release after failed stream.
+- Wave **D** residuals: `/chat/stream` gpu→cpu downgrade path, vision capability gate under role remap, raw-ASGI **411** for chunked `/chat` bodies.
+- Docs/README/SYNOPSIS/CHANGES alignment with the expanded suite.
+- Smoke test runnable only as `python -m workstation.smoke_test` (package import path).
+
+**Verification (project workstation, RTX 5050 class):**
+
+| Check | Result |
+|-------|--------|
+| `python tests/test_server_contract.py` | **65 passed, 0 failed** |
+| `python -m workstation.smoke_test` | router / critic / coder7 **PASS**; coexistence router+critic **PASS** (~2.8 GB free) |
+| `origin/main` | `d35d0de` |
+
+**Git graph (tip):**
+
+```
+d35d0de  Mo        chore: align smoke_test import path     ← v1.3.3 / main
+094848e  Imtiyaz   fix: harden streaming and close audit findings
+ac70db9  Mo        fix:RA-01..14 and F-A …                 ← v1.3.2
+2cbda26  Mo        Merge v1.1-professional into main       ← v1.3.1
+```
+
+
 ## Accepted limitations (documented, not bugs)
 
 - Plaintext audit SQLite at rest  
@@ -280,18 +332,18 @@ After the lock fix:
 ## Commit index (selected, newest first)
 
 ```
-04b7ce6  Mo        test(ci): Wave B contract checks; slim CI deps     ← v1.2.3
-a96c376  Mo        fix: R1–R4, opaque tokens, keyword net               ← v1.2.2
-bd69d42  Mo        fix(vision): Qwen3-VL see() path
-7181d48  Mo        chore: remove accidental empty .github/a
-dea677a  Imtiyaz   fix N1–N9 + CI pipeline                              ← v1.2.1
-f526b5c  Mo        Merge v1.1-professional → main as v1.2
-e0cdcdb  Mo        Shell-Mind v1.2 verified workstation
-3b62f7f  Mo        v1.1 hardening pass
-32f7ebf  Imtiyaz   add frontend
+d35d0de  Mo        chore: align smoke_test import path for module run  ← v1.3.3
+094848e  Imtiyaz   fix: harden streaming and close audit findings
+ac70db9  Mo        fix:RA-01..14 and F-A …                             ← v1.3.2
+2cbda26  Mo        Merge v1.1-professional into main                   ← v1.3.1
+cabcfab  Mo        fix(stream): single-releaser GEN_LOCK
+b12e654  Imtiyaz   feat(streaming): SSE /chat/stream
+04b7ce6  Mo        test(ci): Wave B contract checks                    ← v1.2.3
+a96c376  Mo        fix: R1–R4, opaque tokens, keyword net              ← v1.2.2
+dea677a  Imtiyaz   fix N1–N9 + CI pipeline                             ← v1.2.1
+e0cdcdb  Mo        Shell-Mind v1.2 verified workstation                ← v1.2
+3b62f7f  Mo        v1.1 hardening pass                                 ← v1.1
 ```
-
-Streaming commits live on **`v1.1-professional`** (Imtiyaz); lock-protocol fix should land on that branch (or main after merge) as Mo.
 
 Full history: `git log --oneline --date=short --pretty=format:'%ad %h %an %s'`
 
@@ -307,8 +359,8 @@ Full history: `git log --oneline --date=short --pretty=format:'%ad %h %an %s'`
 
 ## Next
 
-- [x] Land stream **GEN_LOCK** single-releaser on the stream branch; re-run contract tests  
-- [x] Merge `v1.1-professional` → `main` (fast-forward once lock fix is on the branch)  
-- [x] Tag **v1.3.1** (stream + lock protocol) when green  
-- [x] Wave C (S1–S4): pump-thread streaming, abort-on-disconnect, prompt sanitization, audit on all stream exits — 61 contract checks green  
+- [x] Land stream **GEN_LOCK** single-releaser; re-run contract tests  
+- [x] Merge `v1.1-professional` → `main`  
+- [x] Tag **v1.3.1** / **v1.3.2** / **v1.3.3** on green tips  
+- [x] Wave C + D on `fix` → `main` (**v1.3.3**): 65 contract checks; smoke module path  
 - [ ] Roadmap: agent streaming, GGUF/coder30, smaller VL, vector RAG

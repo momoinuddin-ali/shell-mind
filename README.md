@@ -1,5 +1,7 @@
 # ⚡ Shell-Mind
 
+**Current release:** [v1.3.3](https://github.com/momoinuddin-ali/shell-mind/releases/tag/v1.3.3) (`d35d0de` on `main`) — 65/65 contract tests; hardware smoke on RTX 5050 class.
+
 [![contract-tests](https://github.com/momoinuddin-ali/shell-mind/actions/workflows/test.yml/badge.svg)](https://github.com/momoinuddin-ali/shell-mind/actions/workflows/test.yml)
 
 **Zero-Sum VRAM Orchestrated Multi-Agent Local AI Workstation**
