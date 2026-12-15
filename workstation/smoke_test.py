@@ -58,6 +58,30 @@ def _decode(tok, ids) -> str:
     return getattr(tok, "tokenizer", tok).decode(ids, skip_special_tokens=True)
 
 
+def _build_inputs(tok):
+    """Build model inputs for either a text tokenizer or a vision processor (L-11)."""
+    if hasattr(tok, "image_processor") or hasattr(tok, "feature_extractor"):
+        from PIL import Image
+        test_img = Image.new("RGB", (224, 224), color=(128, 128, 128))
+        messages = [{
+            "role": "user",
+            "content": [
+                {"type": "image"},
+                {"type": "text", "text": "Reply with exactly: OK"},
+            ],
+        }]
+        text = tok.apply_chat_template(
+            messages, add_generation_prompt=True, tokenize=False
+        )
+        return tok(text=[text], images=[test_img], return_tensors="pt")
+
+    messages = [{"role": "user", "content": "Reply with exactly: OK"}]
+    text = tok.apply_chat_template(
+        messages, add_generation_prompt=True, tokenize=False
+    )
+    return tok(text=text, return_tensors="pt")
+
+
 def run_one(zoo: ModelZoo, key: str) -> dict:
     spec = REGISTRY[key]
     free_before = zoo.free_vram_gb()
@@ -68,9 +92,7 @@ def run_one(zoo: ModelZoo, key: str) -> dict:
     loaded_key = zoo.worker_key
     load_s = round(time.perf_counter() - t0, 1)
 
-    messages = [{"role": "user", "content": "Reply with exactly: OK"}]
-    text = tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
-    inputs = tok(text=text, return_tensors="pt")
+    inputs = _build_inputs(tok)
     inputs = {k: v.to(model.device) if hasattr(v, "to") else v for k, v in inputs.items()}
 
     t1 = time.perf_counter()
