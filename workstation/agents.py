@@ -60,9 +60,14 @@ def _chat_text(tok, system: str, user: str) -> str:
 # ---------------------------------------------------------------- vision ---
 _VISION_SYSTEM = """You are the vision specialist of a workstation. Describe the image with exactly what downstream text models need: any error messages (verbatim), code shown, UI elements, data/tables, and overall context. Dense and factual, ~200 words max. No pleasantries."""
 
-def see(image_path: str | Path, question: str) -> str:
+def see(image_path: str | Path, question: str, *, wake_router: bool = True) -> str:
     """Image -> compact text summary (<= ~250 tokens), then sleeps.
-    Parks the router: vision needs every GB of the 8 GB card."""
+    Parks the router: vision needs every GB of the 8 GB card.
+
+    L-10: when the next pipeline stage is a heavy worker (coder/thinker),
+    the orchestrator passes wake_router=False so we do not pay for a
+    router reload that is about to be unloaded again.
+    """
     import torch
     from PIL import Image
     zoo = get_zoo()
@@ -105,13 +110,14 @@ def see(image_path: str | Path, question: str) -> str:
     finally:
         model = proc = img = inputs = out = None
         zoo.unload_worker()
-        try:
-            zoo.load_resident(role_key("router"))
-        except Exception:
-            log.warning(
-                "router wake failed after vision stage — "
-                "it will lazy-reload on the next request"
-            )
+        if wake_router:
+            try:
+                zoo.load_resident(role_key("router"))
+            except Exception:
+                log.warning(
+                    "router wake failed after vision stage — "
+                    "it will lazy-reload on the next request"
+                )
 
 
 # ----------------------------------------------------------------- coder ---

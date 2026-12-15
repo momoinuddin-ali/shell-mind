@@ -91,7 +91,7 @@ def run_agentic_pipeline(prompt: str, image_path: str | None = None,
     if plan["needs_vision"] and image_path:
         if vision_ready:
             t = time.perf_counter()
-            context = agents.see(image_path, prompt)
+            context = agents.see(image_path, prompt, wake_router=False)
             stages.append(("vision", time.perf_counter() - t))
             log.info("Vision summary: %d chars", len(context))
         else:

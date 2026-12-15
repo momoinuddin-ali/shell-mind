@@ -139,7 +139,10 @@ if "://" not in raw:
 from urllib.parse import urlparse as _up
 _p = _up(raw)
 _host = _p.hostname or "localhost"
-_port = _p.port or 8000
+try:
+    _port = _p.port if _p.port is not None else 8000
+except ValueError:
+    _port = 8000
 if ":" in _host and not _host.startswith("["):
     _host = "[" + _host + "]"
 data["SHELL_MIND_SERVER"] = f"{_p.scheme or 'http'}://{_host}:{_port}"
@@ -161,7 +164,10 @@ p = urlparse(raw)
 host = p.hostname or "localhost"
 if ":" in host and not host.startswith("["):
     host = "[" + host + "]"
-port = p.port or 8000
+try:
+    port = p.port if p.port is not None else 8000
+except ValueError:
+    port = 8000
 print((p.scheme or "http") + "://" + host + ":" + str(port))
 ')"
   echo

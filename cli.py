@@ -80,7 +80,11 @@ def _normalize_server_url(raw: str) -> str:
     parsed = urlparse(raw)
     scheme = parsed.scheme or "http"
     host = parsed.hostname or "localhost"
-    port = parsed.port or 8000
+    try:
+        port = parsed.port if parsed.port is not None else 8000
+    except ValueError:
+        # L-08: host:abc and similar raise ValueError from urlparse.port
+        port = 8000
     if ":" in host and not host.startswith("["):
         host = f"[{host}]"
     return f"{scheme}://{host}:{port}"

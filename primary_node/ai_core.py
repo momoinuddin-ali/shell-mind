@@ -1103,9 +1103,31 @@ async def ask_ai_stream(request: UserRequest, http_request: Request):
                 gen_thread = threading.Thread(target=_run_generate,
                                                daemon=True)
                 pump_thread = threading.Thread(target=_pump_stream, daemon=True)
+                # H-01: only transfer lock ownership after both starts succeed.
+                # A failed Thread.start left GEN_LOCK held forever in v1.3.3.
+                try:
+                    gen_thread.start()
+                    pump_thread.start()
+                except BaseException as start_exc:
+                    log.error("worker thread start failed: %s", start_exc)
+                    abort_event.set()
+                    worker_dispatched = False
+                    for th in (gen_thread, pump_thread):
+                        if th is not None and th.is_alive():
+                            th.join(timeout=2.0)
+                    _release_once("thread-start-failed")
+                    yield (
+                        "data: "
+                        + json.dumps({
+                            "error": (
+                                "server busy — could not start generation "
+                                "worker; retry in a moment"
+                            )
+                        })
+                        + "\n\n"
+                    )
+                    return
                 worker_dispatched = True
-                gen_thread.start()
-                pump_thread.start()
 
                 while True:
                     item = await pump_queue.get()

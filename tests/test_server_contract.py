@@ -181,23 +181,28 @@ def main() -> None:
     check("status field present",
           r.json().get("status") == "stored_for_processing")
 
-    ai_core.MAX_UPLOAD_BYTES = 100          # small cap for the test
-    r = client.post("/upload", files={"file": ("big.txt", b"x" * 1000)})
-    check("oversize upload -> 413", r.status_code == 413, f"got {r.status_code}")
-    ai_core.MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+    # I-01: restore caps even if an assertion fails mid-block
+    _saved_max = ai_core.MAX_UPLOAD_BYTES
+    _saved_total = ai_core.UPLOADS_TOTAL_CAP_BYTES
+    try:
+        ai_core.MAX_UPLOAD_BYTES = 100          # small cap for the test
+        r = client.post("/upload", files={"file": ("big.txt", b"x" * 1000)})
+        check("oversize upload -> 413", r.status_code == 413, f"got {r.status_code}")
 
-    print("upload storage cap:")
-    ai_core.UPLOADS_TOTAL_CAP_BYTES = 50
-    prior_upload_names = {f.name for f in paths.UPLOADS_DIR.iterdir()}
-    r = client.post("/upload", files={"file": ("fill.txt", b"y" * 200)})
-    check("total-storage overflow -> 413",
-          r.status_code == 413, f"got {r.status_code}")
-    # Ignore pre-existing files in uploads/; only the overflow attempt must be gone
-    leftovers = [f for f in paths.UPLOADS_DIR.iterdir()
-                 if f.name not in prior_upload_names and f.name != stored.name]
-    check("overflowed upload deleted", not leftovers,
-          str(leftovers))
-    ai_core.UPLOADS_TOTAL_CAP_BYTES = 500 * 1024 * 1024
+        print("upload storage cap:")
+        ai_core.UPLOADS_TOTAL_CAP_BYTES = 50
+        prior_upload_names = {f.name for f in paths.UPLOADS_DIR.iterdir()}
+        r = client.post("/upload", files={"file": ("fill.txt", b"y" * 200)})
+        check("total-storage overflow -> 413",
+              r.status_code == 413, f"got {r.status_code}")
+        # Ignore pre-existing files in uploads/; only the overflow attempt must be gone
+        leftovers = [f for f in paths.UPLOADS_DIR.iterdir()
+                     if f.name not in prior_upload_names and f.name != stored.name]
+        check("overflowed upload deleted", not leftovers,
+              str(leftovers))
+    finally:
+        ai_core.MAX_UPLOAD_BYTES = _saved_max
+        ai_core.UPLOADS_TOTAL_CAP_BYTES = _saved_total
 
     print("chat path validation:")
     r = client.post("/chat", json={"prompt": "hi", "mode": "cpu",
