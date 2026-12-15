@@ -34,6 +34,7 @@ or under `docs/audits/`.
 | 2026-10-27 | stream lock protocol | Mo (fix on top of Imtiyaz stream) | Single-releaser `GEN_LOCK` — closes dual-release race under early disconnect |
 | 2026-10-29 | **v1.3.1** (`2cbda26`) | Mo | Merge `v1.1-professional` into `main`; README sync; stream + lock on mainline |
 | 2026-11-17 | **v1.3.2** (`ac70db9`) | Mo | RA-01…14 + F-A: thread bind, non-blocking SSE path, CI `branches: [main]`, key origin, docs |
+| 2026-12-15 | **v1.3.4** (pre-tag patch) | Mo + team | High findings H-01/H-02/H-03 closed: GEN_LOCK on failed thread start; browser thread identity; `?server=` key auth. Medium/Low deferred to next minor. |
 | 2026-11-19 | **v1.3.3** (`094848e` → `d35d0de`) | Imtiyaz then Mo | Wave C/D streaming+audit hardening on `fix`; merge to `main`; 65/65 contracts; smoke import path |
 
 ---
@@ -309,6 +310,37 @@ d35d0de  Mo        chore: align smoke_test import path     ← v1.3.3 / main
 ac70db9  Mo        fix:RA-01..14 and F-A …                 ← v1.3.2
 2cbda26  Mo        Merge v1.1-professional into main       ← v1.3.1
 ```
+
+
+
+
+## v1.3.4 — High-severity patch (2026-12, pre-tag)
+
+**Status:** Critical/High availability and client correctness fixes for internal mini-project submission. Public annotated tag may wait until Medium/Low merge.
+
+| ID | Summary | Resolution in v1.3.4 |
+|----|---------|----------------------|
+| H-01 | `GEN_LOCK` leaked when worker/pump `Thread.start` fails | Guarded start; release on failure; busy response instead of permanent 503 |
+| H-02 | Browser duplicates sidebar thread after first message | Stable thread identity across persist / normalize |
+| H-03 | `?server=` override broke API-key auth | Per-origin key handling / correct override behaviour under key protection |
+
+Contract suite remains the 65-check GPU-less policy gate. Medium and Low items from SM-AUD-2026-12-05 stay deferred.
+
+
+
+
+## v1.3.4 package (this submission build)
+
+Closes remaining High **H-01** on top of `fix-audit-remediation` (which already held H-02, H-03, M-01..M-09, and most Lows).
+
+| ID | Change |
+|----|--------|
+| H-01 | `event_generator`: start gen+pump threads before setting `worker_dispatched`; on `Thread.start` failure clear flag, join, `_release_once("thread-start-failed")`, SSE error frame |
+| L-08 | `cli.py` + `setup.sh`: catch `ValueError` from `urlparse(...).port` |
+| L-10 | `agents.see(..., wake_router=)`; orchestrator uses `wake_router=False` after vision |
+| I-01 | contract tests restore upload caps in `finally` |
+
+Still deferred (docs/CI only): L-01/L-02/L-03 release hygiene, L-14 proxy rate-limit note, M-03/M-09 doc notes, broader CI coverage gaps.
 
 
 ## Accepted limitations (documented, not bugs)

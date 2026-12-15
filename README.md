@@ -1,6 +1,6 @@
 # ⚡ Shell-Mind
 
-**Current release:** [v1.3.3](https://github.com/momoinuddin-ali/shell-mind/releases/tag/v1.3.3) (`d35d0de` on `main`) — 65/65 contract tests; hardware smoke on RTX 5050 class.
+**Current release under report:** **v1.3.4** (High-severity patch on the v1.3.3 baseline) — 65/65 contract tests; H-01/H-02/H-03 closed; hardware smoke on RTX 5050 class.
 
 [![contract-tests](https://github.com/momoinuddin-ali/shell-mind/actions/workflows/test.yml/badge.svg)](https://github.com/momoinuddin-ali/shell-mind/actions/workflows/test.yml)
 
@@ -518,7 +518,7 @@ Stated honestly, because they shaped the design:
 **University:** Shri Shankaracharya Professional University (SSPU)  
 **Department:** Computer Science & Engineering (AI & ML)  
 **Guide:** R. Latha, Project Guide  
-**Session:** September – November 2026 (3rd Semester Mini-Project)
+**Session:** 2026–27 (3rd Semester Mini-Project)
 
 ---
 
